@@ -60,7 +60,7 @@ certificados/
 
 * **Linguagem & Framework:** Java 21+, Spring Boot 3+
 * **Segurança:** Spring Security, JWT, BCrypt
-* **Base de Dados:** PostgreSQL, Spring Data JP
+* **Base de Dados:** PostgreSQL, Spring Data JPA
 ___
 
 ## Arrancar Base de Dados
