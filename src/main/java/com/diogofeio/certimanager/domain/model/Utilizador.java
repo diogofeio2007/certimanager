@@ -4,6 +4,7 @@ import com.diogofeio.certimanager.domain.exception.AcessoNegado;
 import com.diogofeio.certimanager.domain.exception.RegraDeNegocioViolada;
 
 import java.nio.channels.AcceptPendingException;
+import java.util.Locale;
 import java.util.UUID;
 
 public class Utilizador {
@@ -23,12 +24,21 @@ public class Utilizador {
         this.idEquipa = idEquipa;
     }
 
-    public static Utilizador criar(String nome, String email, String passwordHash, UUID idEquipa){
+    private static Utilizador criar(String nome, String email, String passwordHash, Perfil perfil, UUID idEquipa){
         validarNome(nome);
         validarEmail(email);
         validarPassword(passwordHash);
+        validarPerfil(perfil);
         validarIdEquipa(idEquipa);
-        return new Utilizador(gerarIdUtilizador(), nome.strip(), email.strip().toLowerCase(), passwordHash, Perfil.FUNCIONARIO, idEquipa);
+        return new Utilizador(gerarIdUtilizador(), nome.strip(), email.strip().toLowerCase(Locale.ROOT), passwordHash, perfil, idEquipa);
+    }
+
+    public static Utilizador criarFuncionario(String nome, String email, String passwordHash, UUID idEquipa){
+        return criar(nome, email, passwordHash, Perfil.FUNCIONARIO, idEquipa);
+    }
+
+    public static Utilizador criarChefe(String nome, String email, String passwordHash, UUID idEquipa){
+        return criar(nome, email, passwordHash, Perfil.CHEFE_EQUIPA, idEquipa);
     }
 
     public static Utilizador reconstituir(UUID idUtilizador, String nome, String email, String passwordHash, Perfil perfil, UUID idEquipa){
@@ -38,7 +48,7 @@ public class Utilizador {
         validarPassword(passwordHash);
         validarPerfil(perfil);
         validarIdEquipa(idEquipa);
-        return new Utilizador(idUtilizador, nome.strip(), email.strip().toLowerCase(), passwordHash, perfil, idEquipa);
+        return new Utilizador(idUtilizador, nome.strip(), email.strip().toLowerCase(Locale.ROOT), passwordHash, perfil, idEquipa);
     }
 
     public void alterarPasswordHash(String novaPasswordHash){
@@ -82,7 +92,7 @@ public class Utilizador {
 
     public void setEmail(String email) {
         validarEmail(email);
-        this.email = email.strip().toLowerCase();
+        this.email = email.strip().toLowerCase(Locale.ROOT);
     }
 
     public String getPasswordHash() {
