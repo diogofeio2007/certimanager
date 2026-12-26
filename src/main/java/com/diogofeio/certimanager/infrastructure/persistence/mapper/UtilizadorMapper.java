@@ -12,18 +12,19 @@ public class UtilizadorMapper {
                 utilizador.getEmail(),
                 utilizador.getPasswordHash(),
                 utilizador.getPerfil(),
-                equipaEntity
+                utilizador.getIdEquipa() == null ? null : equipaEntity
         );
     }
 
     public static Utilizador toDomain(UtilizadorEntity utilizadorEntity){
+        EquipaEntity equipaEntity = utilizadorEntity.getEquipaEntity();
         return Utilizador.reconstituir(
                 utilizadorEntity.getId(),
                 utilizadorEntity.getNome(),
                 utilizadorEntity.getEmail(),
                 utilizadorEntity.getPasswordHash(),
                 utilizadorEntity.getPerfil(),
-                utilizadorEntity.getEquipaEntity().getId()
+                equipaEntity == null ? null : equipaEntity.getId()
         );
     }
 }

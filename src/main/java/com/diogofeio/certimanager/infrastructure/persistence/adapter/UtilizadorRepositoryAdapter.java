@@ -23,7 +23,8 @@ public class UtilizadorRepositoryAdapter implements UtilizadorRepository {
     @Override
     @Transactional
     public Utilizador guardar(Utilizador utilizador) {
-        EquipaEntity equipaEntityFound = equipaJpaRepository.getReferenceById(utilizador.getIdEquipa());
+        UUID idEquipa = utilizador.getIdEquipa();
+        EquipaEntity equipaEntityFound = idEquipa == null ? null : equipaJpaRepository.getReferenceById(idEquipa);
         UtilizadorEntity utilizadorEntitySaved = utilizadorJpaRepository.save(UtilizadorMapper.toEntity(utilizador, equipaEntityFound));
         return UtilizadorMapper.toDomain(utilizadorEntitySaved);
     }

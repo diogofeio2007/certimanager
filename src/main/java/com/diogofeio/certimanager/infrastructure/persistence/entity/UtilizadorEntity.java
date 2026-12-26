@@ -30,7 +30,7 @@ public class UtilizadorEntity {
     @Enumerated(EnumType.STRING)
     private Perfil perfil;
 
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    @JoinColumn(name = "equipa_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "equipa_id")
     private EquipaEntity equipaEntity;
 }
