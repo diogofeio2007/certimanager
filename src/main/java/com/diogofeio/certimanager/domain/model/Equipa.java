@@ -75,7 +75,7 @@ public class Equipa {
     }
 
     private static void validarCodigoAcesso(String codigoAcesso){
-        if(codigoAcesso == null || codigoAcesso.isBlank() || codigoAcesso.length() != 6 || !    codigoAcesso.matches("\\d{" + TAMANHO + "}")){
+        if(codigoAcesso == null || !codigoAcesso.matches("\\d{" + TAMANHO + "}")){
             throw new RegraDeNegocioViolada("O código de acesso não é válido!");
         }
     }
