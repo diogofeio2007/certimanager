@@ -1,72 +1,124 @@
-# Gestão de Certificados
+# CertiManager — Gestão de Certificados
 
-API REST para gerir certificados profissionais (AWS, Azure, Scrum, etc.) de equipas de TI, garantindo visibilidade sobre datas de expiração e histórico de renovações.
+Backend de uma aplicação para gerir certificados profissionais (AWS, Azure, Scrum, entre outros), acompanhar datas de validade e preservar o histórico de renovações em equipas de TI.
 
-> **Estado do projeto:** Em desenvolvimento
+> **Estado do projeto:** Em desenvolvimento.
 
-## Índice
+## Objetivo
 
-- [Objetivo e Contexto](#objetivo-e-contexto)
-- [Arquitetura](#arquitetura)
-- [Regras de Negócio e Permissões](#regras-de-negócio-e-permissões)
-- [Stack Tecnológica](#stack-tecnológica)
-- [Arrancar Base de Dados](#arrancar-base-de-dados)
+Ajudar funcionários a acompanhar as suas certificações e chefes de equipa a identificar certificados prestes a expirar. O projeto tem também um objetivo de aprendizagem: aprofundar Java, Spring Boot, Clean Architecture, persistência, segurança e testes automatizados.
 
----
+## Funcionalidades
 
-## Objetivo e Contexto
+### Implementadas
 
-Evitar que certificados profissionais expirem ou se percam sem acompanhamento. Os funcionários registam e acompanham as suas certificações, enquanto os chefes de equipa têm visibilidade e gestão sobre os certificados de toda a equipa.
+- Modelos de domínio de utilizadores e equipas, com identificadores UUID.
+- Persistência em PostgreSQL, com entidades JPA separadas do domínio.
+- Criação inicial de uma equipa e do respetivo chefe, com configurações externas e transação conjunta.
+- Proteção das palavras-passe com BCrypt.
+- Registo autónomo de funcionários, sem obrigatoriedade de pertencer a uma equipa.
+- Adesão posterior a uma equipa através de um código de seis algarismos.
+- Testes unitários dos casos de uso de registo e adesão.
 
-Este repositório tem também um forte foco de aprendizagem: aplicar **Clean Architecture** na prática em Java/Spring Boot (sem acoplar o domínio a frameworks), implementar autenticação com JWT e garantir qualidade.
+As operações de registo e adesão já existem como casos de uso Java; ainda não estão expostas como endpoints HTTP nesta fase.
 
----
+### Planeadas
+
+- Autenticação com JWT e proteção dos endpoints com Spring Security.
+- Consulta do perfil do utilizador autenticado.
+- Catálogo de tipos de certificado.
+- Registo, consulta, atualização e remoção de certificados.
+- Cálculo do estado dos certificados e consulta dos que estão a expirar.
+- Histórico de renovações e autorização por perfil e equipa.
+- Frontend em React e TypeScript, depois do backend.
+
+## Tecnologias
+
+| Área | Tecnologia |
+| --- | --- |
+| Linguagem | Java 21 |
+| Framework | Spring Boot 4 |
+| Build | Maven (Maven Wrapper) |
+| Web e validação | Spring Web MVC, Jakarta Bean Validation |
+| Persistência | Spring Data JPA, Hibernate |
+| Base de dados | PostgreSQL, Docker Compose |
+| Segurança implementada | BCrypt (`spring-security-crypto`) |
+| Segurança planeada | Spring Security, JWT |
+| Testes | JUnit, Mockito |
+| Apoio ao desenvolvimento | Lombok, Git |
 
 ## Arquitetura
 
-O projeto segue um monólito modular organizado por pacotes:
+Monólito de um único módulo Maven, organizado segundo os princípios da Clean Architecture.
 
 ```text
-certificados/
-├── domain/            # Regras puras (sem dependências de Spring ou JPA)
-├── application/       # Casos de uso e portas (interfaces)
-├── infrastructure/    # Adaptadores tecnológicos
-└── api/               # Controladores finos, DTOs, Bean Validation
+src/main/java/com/diogofeio/certimanager/
+├── domain/             # Modelos, regras de negócio e exceções
+├── application/        # Casos de uso e portas
+├── infrastructure/     # Adaptadores, persistência e configuração
+└── api/                # Controllers e DTOs (a desenvolver)
 ```
 
-**Regra de dependência:** `api → application → domain`, e `infrastructure` implementa as interfaces definidas nas camadas interiores.
+As camadas interiores não dependem de Spring ou JPA. A infraestrutura implementa as portas da aplicação e regista os casos de uso como beans. A futura camada HTTP deverá apenas validar os pedidos, invocar casos de uso e converter resultados em respostas.
 
----
+## Executar localmente
 
-## Regras de Negócio e Permissões
+### Pré-requisitos
 
-### Regras principais
-* **Datas:** A data de obtenção não pode estar no futuro e a validade não pode ser anterior à obtenção. Caso o tipo de certificado tenha validade típica e nenhuma data seja indicada, o domínio calcula-a automaticamente.
-* **Estado calculado:** Nunca é guardado na base de dados; é derivado dinamicamente a partir de uma porta `Relogio`: `SEM_EXPIRACAO`, `VALIDO`, `A_EXPIRAR` (≤ 60 dias por omissão, configurável) ou `EXPIRADO`.
-* **Renovação:** Renovar cria um novo registo do mesmo tipo; o anterior mantém-se como histórico (as listagens mostram o mais recente por omissão).
+- JDK 21 (confirmar também o JDK usado pelo Maven).
+- Docker com Docker Compose.
+- Maven Wrapper incluído no projeto.
 
-### Matriz de permissões
+### 1. Configurar o ambiente
 
-| Ação | Funcionário | Chefe de Equipa |
-| :--- | :---: | :---: |
-| Ver / gerir certificados | Apenas os seus | Os seus e os da sua equipa |
-| Consultar tipos de certificado | Sim | Sim |
-| Criar tipos de certificado | Não | Sim |
-| Criar contas de funcionários | Não | Sim (na sua equipa) |
+Cria o ficheiro `.env` na raiz do projeto, ao lado do `pom.xml`. Se existir um `.env.example`, utiliza-o como base. Preenche as variáveis de ligação ao PostgreSQL de acordo com o ficheiro Docker Compose e o `application.properties` do projeto.
 
----
+Para a inicialização numa base de dados sem utilizadores, preenche também:
 
-## Stack Tecnológica
+```dotenv
+EQUIPA_INICIAL_DESIGNACAO=Desenvolvimento
+CHEFE_INICIAL_NOME=Chefe inicial
+CHEFE_INICIAL_EMAIL=chefe@example.com
+CHEFE_INICIAL_PASSWORD=
+```
 
-* **Linguagem & Framework:** Java 21+, Spring Boot 3+
-* **Segurança:** Spring Security, JWT, BCrypt
-* **Base de Dados:** PostgreSQL, Spring Data JPA
-* **Testes:** Junit, Mockito
-___
+Define uma palavra-passe própria antes do primeiro arranque (a regra atual exige pelo menos oito caracteres). Não publiques o `.env`, palavras-passe, hashes ou outros segredos no Git.
 
-## Arrancar Base de Dados
+### 2. Iniciar a base de dados
 
-Para arrancar a base de dados, garante primeiro que o ficheiro `.env` existe na raiz do projeto (com as variáveis esperadas pelo Postgres) e corre `docker compose up -d`. O contentor fica a correr em segundo plano pronto a aceitar ligações.
-___
+```bash
+docker compose up -d
+docker compose ps
+```
 
-© 2026 Certimanager · Diogo Feio
+### 3. Iniciar a aplicação
+
+```bash
+./mvnw spring-boot:run
+```
+
+No primeiro arranque, se não existirem utilizadores, é criada a equipa inicial e o chefe. Em arranques seguintes, a inicialização não volta a criar os mesmos dados.
+
+> Se utilizares uma base de dados criada antes de o registo sem equipa ser permitido, consulta a secção de atualização do esquema na [documentação técnica](docs/documentacao.md#atualizar-uma-base-de-dados-existente).
+
+## Testes
+
+Para executar os testes unitários de registo e adesão sem arrancar o Spring ou o PostgreSQL:
+
+```bash
+./mvnw test -Dtest=RegistarFuncionarioTest,AderirEquipaTest
+```
+
+Para executar toda a suite, incluindo eventuais testes que carreguem o contexto da aplicação, disponibiliza a base de dados e a configuração necessárias:
+
+```bash
+./mvnw test
+```
+
+## Documentação
+
+- [Documentação técnica e funcional](docs/documentacao.md) — arquitetura, modelo, regras de negócio, configuração, testes e evolução prevista.
+
+## Autor
+
+Diogo Feio — 2026
